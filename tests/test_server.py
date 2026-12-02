@@ -1,6 +1,7 @@
 import unittest
 from unittest.mock import Mock, patch
 
+from mcp import Client
 from selenium.common.exceptions import StaleElementReferenceException
 from selenium.webdriver.common.by import By
 from selenium.webdriver.remote.accessibility_snapshot import AccessibilityNode
@@ -382,6 +383,40 @@ class SeleniumBrowserTests(unittest.TestCase):
         self.assertEqual(self.browser.close(), "Browser closed")
         self.driver.quit.assert_called_once()
         self.assertIsNone(self.browser._driver)
+
+
+class MCPServerTests(unittest.IsolatedAsyncioTestCase):
+    async def test_tools_are_exposed_and_return_text_and_images(self):
+        driver = Mock()
+        driver.title = "Example"
+        driver.get_screenshot_as_png.return_value = b"page-png"
+        driver.find_element.return_value.screenshot_as_png = b"element-png"
+
+        with patch("selenium_mcp_server.server.browser", SeleniumBrowser("chrome")):
+            with patch("selenium_mcp_server.server.webdriver.Chrome", return_value=driver):
+                async with Client(server.mcp) as client:
+                    tools = await client.list_tools()
+                    self.assertTrue(
+                        {"get_page_title", "take_screenshot", "take_element_screenshot"}
+                        <= {tool.name for tool in tools.tools}
+                    )
+
+                    title = await client.call_tool("get_page_title")
+                    self.assertFalse(title.is_error)
+                    self.assertEqual(title.content[0].text, "Example")
+
+                    page = await client.call_tool("take_screenshot")
+                    element = await client.call_tool(
+                        "take_element_screenshot", {"strategy": "id", "selector": "item"}
+                    )
+                    for result, data in (
+                        (page, "cGFnZS1wbmc="),
+                        (element, "ZWxlbWVudC1wbmc="),
+                    ):
+                        self.assertFalse(result.is_error)
+                        self.assertEqual(result.content[0].type, "image")
+                        self.assertEqual(result.content[0].mime_type, "image/png")
+                        self.assertEqual(result.content[0].data, data)
 
 
 if __name__ == "__main__":
