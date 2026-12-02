@@ -426,14 +426,15 @@ python -m selenium_mcp_server</code></pre>
           <article class="tool-group">
             <h3>Selenium Grid</h3>
             <ul class="tool-list">
-              <li><code>get_grid_status()</code>, <code>list_grid_nodes()</code><span>Inspect Grid status, nodes, and slots.</span></li>
+              <li><code>get_grid_status()</code><span>Check whether the configured Grid is ready.</span></li>
+              <li><code>list_grid_nodes()</code><span>Inspect Grid nodes, status, browser stereotypes, and slots.</span></li>
               <li><code>get_grid_browser_availability()</code><span>Count available, busy, and unavailable slots by browser.</span></li>
               <li><code>list_grid_sessions()</code><span>List active Grid sessions.</span></li>
-              <li><code>create_grid_session(browser_name, capabilities={})</code><span>Create a separate Grid session.</span></li>
-              <li><code>delete_grid_session(session_id)</code><span>End a Grid session.</span></li>
-              <li><code>drain_grid_node(node_id)</code><span>Stop a node accepting new sessions while current sessions finish.</span></li>
+              <li><code>create_grid_session(browser_name, capabilities={})</code><span>Create a separate session with optional WebDriver capabilities.</span></li>
+              <li><code>delete_grid_session(session_id)</code><span>End the specified active Grid session.</span></li>
+              <li><code>drain_grid_node(node_id)</code><span>Stop a node from accepting new sessions while current sessions finish.</span></li>
             </ul>
-            <p class="note">These tools require <code>SELENIUM_REMOTE_URL</code>. A session created here is separate from the session controlled by browser interaction tools.</p>
+            <p class="note">These tools require <code>SELENIUM_REMOTE_URL</code>. A session created with <code>create_grid_session</code> is separate from the browser session controlled by the interaction tools.</p>
           </article>
 
           <article class="tool-group">
