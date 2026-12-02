@@ -11,10 +11,11 @@ For a step-by-step Claude Desktop setup, see the
 ## Requirements
 
 - Python 3.10 or later
-- One supported browser installed: Google Chrome/Chromium, Mozilla Firefox,
-  Microsoft Edge, or Safari on macOS
+- For local sessions, one supported browser installed: Google Chrome/Chromium,
+  Mozilla Firefox, Microsoft Edge, or Safari on macOS
 - Safari automation enabled in Safari's Develop menu on macOS
-- Selenium Manager network access on first use to obtain a compatible driver
+- Selenium Manager network access on first local use to obtain a compatible
+  driver
 
 ## Install and run
 
@@ -35,6 +36,12 @@ by default for Chrome, Firefox, and Edge. Safari does not support headless mode.
 Set `SELENIUM_BROWSER` to `chrome`, `firefox`, `edge`, or `safari` to select the
 browser; it defaults to `chrome`. WebDriver setup is handled by Selenium Manager
 where supported. Safari requires macOS and Safari's built-in safaridriver.
+
+To connect to Selenium Grid instead of launching a local browser, set
+`SELENIUM_REMOTE_URL` to the Grid WebDriver URL, for example
+`http://localhost:4444`. `SELENIUM_BROWSER` selects the browser requested from
+the Grid, so it must match a browser available on a Grid node. When
+`SELENIUM_REMOTE_URL` is unset or empty, the server uses a local browser.
 
 ## Tools
 
@@ -107,6 +114,17 @@ Browser context and controls:
   WebDriver BiDi is requested at session creation; the selected browser and
   driver must support the specific BiDi command.
 - `close_browser()`: end the current browser session.
+
+Selenium Grid tools (require `SELENIUM_REMOTE_URL`):
+
+- `get_grid_status()`, `list_grid_nodes()`, `get_grid_browser_availability()`,
+  and `list_grid_sessions()` inspect Grid health, nodes, available browser slots,
+  and active sessions.
+- `create_grid_session(browser_name, capabilities={})` creates a separate Grid
+  session; it is not controlled by the browser interaction tools.
+- `delete_grid_session(session_id)` ends a Grid session, and
+  `drain_grid_node(node_id)` stops a node from accepting new sessions while
+  existing sessions finish.
 
 Supported locator strategies are `id`, `name`, `css`, `xpath`, `tag`, `class`,
 `link_text`, and `partial_link_text`.
