@@ -1,7 +1,10 @@
+import json
 import os
 from dataclasses import asdict, is_dataclass
 from threading import RLock
 from typing import Literal
+from urllib.parse import quote, urlsplit, urlunsplit
+from urllib.request import Request, urlopen
 
 from mcp.server.fastmcp import FastMCP, Image
 from selenium import webdriver
@@ -43,6 +46,30 @@ _LOCATORS = {
 }
 
 _BROWSERS = {"chrome", "firefox", "edge", "safari"}
+_GRID_GRAPHQL_QUERY = """
+query {
+  grid {
+    nodes {
+      id
+      uri
+      status
+      stereotypes
+      slots {
+        id
+        stereotype
+        session {
+          id
+          capabilities
+          startTime
+          uri
+          nodeId
+          nodeUri
+        }
+      }
+    }
+  }
+}
+"""
 _RELATIVE_RELATIONS = {
     "above": "above",
     "below": "below",
@@ -97,22 +124,32 @@ class SeleniumBrowser:
                 options.enable_bidi = True
                 if headless not in {"0", "false", "no", "off"}:
                     options.add_argument("--headless=new")
-                self._driver = webdriver.Chrome(options=options)
             elif self._browser_name == "firefox":
                 options = FirefoxOptions()
                 options.enable_bidi = True
                 if headless not in {"0", "false", "no", "off"}:
                     options.add_argument("-headless")
-                self._driver = webdriver.Firefox(options=options)
             elif self._browser_name == "edge":
                 options = EdgeOptions()
                 options.enable_bidi = True
                 if headless not in {"0", "false", "no", "off"}:
                     options.add_argument("--headless=new")
-                self._driver = webdriver.Edge(options=options)
             else:
                 options = SafariOptions()
                 options.enable_bidi = True
+            remote_url = os.getenv("SELENIUM_REMOTE_URL", "").strip()
+            if remote_url:
+                self._driver = webdriver.Remote(
+                    command_executor=remote_url,
+                    options=options,
+                )
+            elif self._browser_name == "chrome":
+                self._driver = webdriver.Chrome(options=options)
+            elif self._browser_name == "firefox":
+                self._driver = webdriver.Firefox(options=options)
+            elif self._browser_name == "edge":
+                self._driver = webdriver.Edge(options=options)
+            else:
                 self._driver = webdriver.Safari(options=options)
         return self._driver
 
@@ -632,6 +669,125 @@ class SeleniumBrowser:
         with self._lock:
             return Image(data=self._get_driver().get_screenshot_as_png(), format="png")
 
+    def _grid_endpoint(self, path: str) -> str:
+        remote_url = os.getenv("SELENIUM_REMOTE_URL", "").strip()
+        if not remote_url:
+            raise RuntimeError(
+                "Selenium Grid tools require SELENIUM_REMOTE_URL to be set."
+            )
+        parsed = urlsplit(remote_url)
+        if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+            raise ValueError("SELENIUM_REMOTE_URL must be an HTTP or HTTPS URL.")
+        base_path = parsed.path.rstrip("/")
+        endpoint_path = f"{base_path}/{path.lstrip('/')}"
+        return urlunsplit(
+            (parsed.scheme, parsed.netloc, endpoint_path, "", "")
+        )
+
+    def _grid_request(self, method: str, path: str, payload: dict | None = None) -> dict:
+        data = json.dumps(payload).encode("utf-8") if payload is not None else None
+        request = Request(
+            self._grid_endpoint(path),
+            data=data,
+            headers={"Content-Type": "application/json"},
+            method=method,
+        )
+        with urlopen(request, timeout=30) as response:
+            raw_body = response.read()
+        return json.loads(raw_body.decode("utf-8")) if raw_body else {}
+
+    def _grid_nodes(self) -> list[dict]:
+        response = self._grid_request(
+            "POST", "graphql", {"query": _GRID_GRAPHQL_QUERY}
+        )
+        if response.get("errors"):
+            raise RuntimeError(f"Selenium Grid GraphQL query failed: {response['errors']}")
+        nodes = response.get("data", {}).get("grid", {}).get("nodes")
+        if not isinstance(nodes, list):
+            raise RuntimeError("Selenium Grid response did not contain a nodes list.")
+        return nodes
+
+    def grid_status(self) -> dict:
+        return self._grid_request("GET", "status")
+
+    def grid_nodes(self) -> list[dict]:
+        return self._grid_nodes()
+
+    def grid_browser_availability(self) -> dict:
+        availability = {}
+        for node in self._grid_nodes():
+            node_available = node.get("status") == "UP"
+            for slot in node.get("slots", []):
+                browser_name = slot.get("stereotype", {}).get("browserName", "unknown")
+                browser = availability.setdefault(
+                    browser_name,
+                    {"available": 0, "busy": 0, "unavailable": 0, "total": 0},
+                )
+                browser["total"] += 1
+                if slot.get("session") is not None:
+                    browser["busy"] += 1
+                elif node_available:
+                    browser["available"] += 1
+                else:
+                    browser["unavailable"] += 1
+        return availability
+
+    def grid_sessions(self) -> list[dict]:
+        sessions = []
+        for node in self._grid_nodes():
+            for slot in node.get("slots", []):
+                session = slot.get("session")
+                if session is not None:
+                    sessions.append({"nodeId": node.get("id"), **session})
+        return sessions
+
+    def create_grid_session(
+        self, browser_name: str, capabilities: dict | None = None
+    ) -> dict:
+        if browser_name not in _BROWSERS:
+            supported = ", ".join(sorted(_BROWSERS))
+            raise ValueError(
+                f"Unsupported browser: {browser_name}. Choose from: {supported}"
+            )
+        extra_capabilities = capabilities or {}
+        if "browserName" in extra_capabilities:
+            raise ValueError("Set browserName with the browser_name argument.")
+        response = self._grid_request(
+            "POST",
+            "session",
+            {
+                "capabilities": {
+                    "alwaysMatch": {
+                        "browserName": browser_name,
+                        **extra_capabilities,
+                    }
+                }
+            },
+        )
+        value = response.get("value", response)
+        session_id = value.get("sessionId", response.get("sessionId"))
+        if not session_id:
+            raise RuntimeError("Selenium Grid did not return a session ID.")
+        return {
+            "sessionId": session_id,
+            "capabilities": value.get("capabilities", {}),
+        }
+
+    def delete_grid_session(self, session_id: str) -> str:
+        if not session_id.strip():
+            raise ValueError("session_id must not be empty.")
+        self._grid_request("DELETE", f"session/{quote(session_id, safe='')}")
+        return f"Ended Grid session {session_id}"
+
+    def drain_grid_node(self, node_id: str) -> str:
+        if not node_id.strip():
+            raise ValueError("node_id must not be empty.")
+        self._grid_request(
+            "POST",
+            f"se/grid/distributor/node/{quote(node_id, safe='')}/drain",
+        )
+        return f"Started draining Grid node {node_id}"
+
     def close(self) -> str:
         with self._lock:
             if self._driver is None:
@@ -1092,6 +1248,51 @@ def take_screenshot() -> Image:
 def close_browser() -> str:
     """Close the current browser session."""
     return browser.close()
+
+
+@mcp.tool()
+def get_grid_status() -> dict:
+    """Return Selenium Grid status from its /status endpoint."""
+    return browser.grid_status()
+
+
+@mcp.tool()
+def list_grid_nodes() -> list[dict]:
+    """List Selenium Grid nodes and their slots."""
+    return browser.grid_nodes()
+
+
+@mcp.tool()
+def get_grid_browser_availability() -> dict:
+    """Count available, busy, and total Grid slots by browser."""
+    return browser.grid_browser_availability()
+
+
+@mcp.tool()
+def list_grid_sessions() -> list[dict]:
+    """List active Grid sessions and their node IDs."""
+    return browser.grid_sessions()
+
+
+@mcp.tool()
+def create_grid_session(
+    browser_name: Literal["chrome", "firefox", "edge", "safari"],
+    capabilities: dict | None = None,
+) -> dict:
+    """Create a separate Grid session with optional additional WebDriver capabilities."""
+    return browser.create_grid_session(browser_name, capabilities)
+
+
+@mcp.tool()
+def delete_grid_session(session_id: str) -> str:
+    """End the specified active Grid session."""
+    return browser.delete_grid_session(session_id)
+
+
+@mcp.tool()
+def drain_grid_node(node_id: str) -> str:
+    """Drain a Grid node so it stops accepting sessions after current work completes."""
+    return browser.drain_grid_node(node_id)
 
 
 def main() -> None:

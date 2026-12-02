@@ -1,3 +1,4 @@
+import json
 import unittest
 from unittest.mock import Mock, patch
 
@@ -17,6 +18,13 @@ class SeleniumBrowserTests(unittest.TestCase):
         self.driver.title = "Example"
         self.driver.find_element.return_value = Mock(text="Example page")
 
+    def _grid_response(self, payload):
+        response = Mock()
+        response.read.return_value = (
+            json.dumps(payload).encode("utf-8") if payload is not None else b""
+        )
+        return response
+
     @patch("selenium_mcp_server.server.webdriver.Chrome")
     def test_navigate_starts_driver_lazily(self, chrome):
         chrome.return_value = self.driver
@@ -28,6 +36,155 @@ class SeleniumBrowserTests(unittest.TestCase):
         chrome.assert_called_once()
         self.assertTrue(chrome.call_args.kwargs["options"].enable_bidi)
         self.driver.get.assert_called_once_with("https://example.com")
+
+    @patch("selenium_mcp_server.server.webdriver.Chrome")
+    @patch("selenium_mcp_server.server.webdriver.Remote")
+    @patch.dict("os.environ", {"SELENIUM_REMOTE_URL": "http://grid:4444"})
+    def test_remote_url_starts_remote_driver(self, remote, chrome):
+        remote.return_value = self.driver
+        browser = SeleniumBrowser("chrome")
+
+        self.assertEqual(browser.title(), "Example")
+
+        remote.assert_called_once()
+        self.assertEqual(
+            remote.call_args.kwargs["command_executor"], "http://grid:4444"
+        )
+        self.assertTrue(remote.call_args.kwargs["options"].enable_bidi)
+        chrome.assert_not_called()
+
+    @patch.dict("os.environ", {"SELENIUM_REMOTE_URL": "http://grid:4444/wd/hub"})
+    @patch("selenium_mcp_server.server.urlopen")
+    def test_grid_status_uses_remote_url(self, urlopen):
+        urlopen.return_value.__enter__.return_value = self._grid_response(
+            {"value": {"ready": True}}
+        )
+
+        self.assertEqual(self.browser.grid_status(), {"value": {"ready": True}})
+
+        request = urlopen.call_args.args[0]
+        self.assertEqual(request.full_url, "http://grid:4444/wd/hub/status")
+        self.assertEqual(request.get_method(), "GET")
+
+    @patch.dict("os.environ", {"SELENIUM_REMOTE_URL": "http://grid:4444"})
+    @patch("selenium_mcp_server.server.urlopen")
+    def test_grid_browser_availability_and_sessions(self, urlopen):
+        nodes = [
+            {
+                "id": "node-1",
+                "status": "UP",
+                "slots": [
+                    {"stereotype": {"browserName": "chrome"}, "session": None},
+                    {
+                        "stereotype": {"browserName": "firefox"},
+                        "session": {"id": "session-1"},
+                    },
+                ],
+            },
+            {
+                "id": "node-2",
+                "status": "DOWN",
+                "slots": [{"stereotype": {"browserName": "chrome"}, "session": None}],
+            },
+        ]
+        graphql_response = self._grid_response({"data": {"grid": {"nodes": nodes}}})
+        urlopen.return_value.__enter__.return_value = graphql_response
+        graphql_response.read.side_effect = [
+            json.dumps({"data": {"grid": {"nodes": nodes}}}).encode("utf-8"),
+            json.dumps({"data": {"grid": {"nodes": nodes}}}).encode("utf-8"),
+        ]
+
+        self.assertEqual(
+            self.browser.grid_browser_availability(),
+            {
+                "chrome": {
+                    "available": 1,
+                    "busy": 0,
+                    "unavailable": 1,
+                    "total": 2,
+                },
+                "firefox": {
+                    "available": 0,
+                    "busy": 1,
+                    "unavailable": 0,
+                    "total": 1,
+                },
+            },
+        )
+        self.assertEqual(
+            self.browser.grid_sessions(),
+            [{"nodeId": "node-1", "id": "session-1"}],
+        )
+
+    @patch.dict("os.environ", {"SELENIUM_REMOTE_URL": "http://grid:4444"})
+    @patch("selenium_mcp_server.server.urlopen")
+    def test_grid_session_and_node_administration(self, urlopen):
+        response = Mock()
+        response.read.side_effect = [
+            json.dumps(
+                {
+                    "value": {
+                        "sessionId": "session-1",
+                        "capabilities": {"browserName": "chrome"},
+                    }
+                }
+            ).encode("utf-8"),
+            b"",
+            b"",
+        ]
+        urlopen.return_value.__enter__.return_value = response
+
+        self.assertEqual(
+            self.browser.create_grid_session(
+                "chrome", {"platformName": "linux"}
+            ),
+            {
+                "sessionId": "session-1",
+                "capabilities": {"browserName": "chrome"},
+            },
+        )
+        self.assertEqual(
+            self.browser.delete_grid_session("session/1"),
+            "Ended Grid session session/1",
+        )
+        self.assertEqual(
+            self.browser.drain_grid_node("node/1"),
+            "Started draining Grid node node/1",
+        )
+
+        requests = [call.args[0] for call in urlopen.call_args_list]
+        self.assertEqual(
+            [request.get_method() for request in requests],
+            ["POST", "DELETE", "POST"],
+        )
+        self.assertEqual(
+            [request.full_url for request in requests],
+            [
+                "http://grid:4444/session",
+                "http://grid:4444/session/session%2F1",
+                "http://grid:4444/se/grid/distributor/node/node%2F1/drain",
+            ],
+        )
+        self.assertEqual(
+            json.loads(requests[0].data),
+            {
+                "capabilities": {
+                    "alwaysMatch": {
+                        "browserName": "chrome",
+                        "platformName": "linux",
+                    }
+                }
+            },
+        )
+
+    def test_grid_tools_require_remote_url(self):
+        with patch.dict("os.environ", {"SELENIUM_REMOTE_URL": ""}):
+            with self.assertRaisesRegex(RuntimeError, "require SELENIUM_REMOTE_URL"):
+                self.browser.grid_status()
+
+    def test_grid_session_rejects_browser_name_in_extra_capabilities(self):
+        with self.assertRaisesRegex(ValueError, "Set browserName"):
+            self.browser.create_grid_session("chrome", {"browserName": "firefox"})
 
     @patch("selenium_mcp_server.server.webdriver.Safari")
     def test_safari_starts_without_headless_options(self, safari):

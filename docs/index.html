@@ -336,6 +336,10 @@
               <h3><a href="claude-desktop.html">Use Selenium MCP Server with Claude Desktop on macOS</a></h3>
               <p>Follow a step-by-step guide to install the server, configure Claude Desktop, and try browser tasks.</p>
             </article>
+            <article class="card">
+              <h3><a href="selenium-grid.html">Inspect and manage Selenium Grid with MCP tools</a></h3>
+              <p>Connect to Grid, inspect nodes and sessions, and perform basic session and node administration.</p>
+            </article>
           </div>
         </section>
 
@@ -389,9 +393,13 @@ python -m selenium_mcp_server</code></pre>
               <h3><code>SELENIUM_HEADLESS</code></h3>
               <p>Defaults to <code>true</code>. Set to <code>false</code> to show Chrome, Firefox, or Edge. Safari does not support headless mode.</p>
             </article>
+            <article class="card">
+              <h3><code>SELENIUM_REMOTE_URL</code></h3>
+              <p>Optional Selenium Grid WebDriver URL, such as <code>http://localhost:4444</code>. When set, the browser session starts on the Grid; otherwise it starts locally.</p>
+            </article>
           </div>
           <p class="note">
-            Selenium Manager handles driver setup where supported. Safari requires
+            For local sessions, Selenium Manager handles driver setup where supported. Safari requires
             macOS and Safari’s built-in <code>safaridriver</code>.
           </p>
         </section>
@@ -413,6 +421,19 @@ python -m selenium_mcp_server</code></pre>
               <li><code>take_screenshot()</code><span>Capture a PNG screenshot.</span></li>
             </ul>
             <p class="note">Selenium computes snapshots from the DOM, not the browser's native accessibility tree. Set <code>interesting_only=false</code> to include all rendered elements. Text output omits element references, descriptions, and URLs and can include sensitive page text and form values.</p>
+          </article>
+
+          <article class="tool-group">
+            <h3>Selenium Grid</h3>
+            <ul class="tool-list">
+              <li><code>get_grid_status()</code>, <code>list_grid_nodes()</code><span>Inspect Grid status, nodes, and slots.</span></li>
+              <li><code>get_grid_browser_availability()</code><span>Count available, busy, and unavailable slots by browser.</span></li>
+              <li><code>list_grid_sessions()</code><span>List active Grid sessions.</span></li>
+              <li><code>create_grid_session(browser_name, capabilities={})</code><span>Create a separate Grid session.</span></li>
+              <li><code>delete_grid_session(session_id)</code><span>End a Grid session.</span></li>
+              <li><code>drain_grid_node(node_id)</code><span>Stop a node accepting new sessions while current sessions finish.</span></li>
+            </ul>
+            <p class="note">These tools require <code>SELENIUM_REMOTE_URL</code>. A session created here is separate from the session controlled by browser interaction tools.</p>
           </article>
 
           <article class="tool-group">
