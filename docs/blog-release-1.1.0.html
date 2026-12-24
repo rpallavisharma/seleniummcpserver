@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f6f7f9">
+    <meta name="description" content="Selenium MCP Server 1.1.0 brings Python 3.11+ support, expanded testing, and improved contributor tooling.">
+    <title>Selenium MCP Server 1.1.0: A stronger foundation</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #17212b;
+        --muted: #64717e;
+        --line: #e2e7eb;
+        --canvas: #f6f7f9;
+        --blue: #1769aa;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        text-rendering: optimizeLegibility;
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; color: var(--ink); background: var(--canvas); line-height: 1.7; }
+      a { color: var(--blue); }
+      a:hover { color: #0c4d83; }
+      .topbar {
+        position: sticky; z-index: 2; top: 0; display: flex; align-items: center; justify-content: space-between;
+        min-height: 64px; padding: 0 max(24px, calc((100vw - 1100px) / 2));
+        border-bottom: 1px solid var(--line); background: rgb(255 255 255 / 94%); backdrop-filter: blur(12px);
+      }
+      .brand { color: var(--ink); font-size: 15px; font-weight: 750; letter-spacing: -0.02em; text-decoration: none; }
+      .top-link { font-size: 14px; font-weight: 650; text-decoration: none; }
+      main { width: min(900px, 100%); margin: 0 auto; padding: 70px 24px 96px; }
+      .eyebrow { margin: 0 0 16px; color: var(--blue); font-size: 12px; font-weight: 750; letter-spacing: 0.11em; text-transform: uppercase; }
+      h1, h2 { line-height: 1.2; }
+      h1 { max-width: 760px; margin: 0; font-size: clamp(38px, 5vw, 58px); letter-spacing: -0.055em; }
+      .intro { max-width: 760px; margin: 20px 0 0; color: #526170; font-size: 18px; }
+      .article { max-width: 760px; margin: 56px auto 0; }
+      .article h2 { margin: 48px 0 12px; font-size: 28px; letter-spacing: -0.035em; }
+      .article p { margin: 0 0 16px; color: #465361; }
+      code { padding: 2px 5px; border-radius: 4px; color: #234f72; background: #eaf0f5; font: 0.9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+      pre { overflow-x: auto; margin: 18px 0; padding: 20px; border-radius: 10px; color: #e9f0f7; background: #17212b; font: 13px/1.8 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+      pre code { padding: 0; color: inherit; background: transparent; }
+      footer { max-width: 760px; margin: 64px auto 0; padding-top: 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+      @media (max-width: 560px) {
+        .topbar { min-height: 56px; padding: 0 18px; }
+        main { padding: 36px 18px 64px; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="index.html">Selenium MCP Server</a>
+      <a class="top-link" href="index.html#blog">← Back to blog</a>
+    </header>
+
+    <main>
+      <header>
+        <p class="eyebrow">Selenium MCP Server · Blog · December 24, 2026</p>
+        <h1>Selenium MCP Server 1.1.0: A stronger foundation</h1>
+        <p class="intro">
+          Selenium MCP Server 1.1.0 is available on PyPI. This release updates
+          the MCP dependency, expands the test suite, and improves the tools
+          used to develop and maintain the project.
+        </p>
+      </header>
+
+      <article class="article">
+        <h2>Python 3.11 or later is required</h2>
+        <p>
+          Version 1.1.0 requires Python 3.11 or later.
+          <strong>Python 3.10 is no longer supported.</strong> If your MCP
+          client uses a Python 3.10 virtual environment, create a new
+          environment with Python 3.11 or later and update the executable path
+          in your client configuration.
+        </p>
+        <p>The release also updates the pinned MCP dependency from 2.3.0 to 2.4.1.</p>
+
+        <h2>Install or upgrade</h2>
+        <p>With Python 3.11 or later and your virtual environment activated, run:</p>
+        <pre><code>python -m pip install --upgrade seleniummcpservercommunity==1.1.0</code></pre>
+        <p>
+          Restart your MCP client after upgrading. For a complete setup
+          example, see the <a href="blog-pypi.html">PyPI installation guide</a>.
+        </p>
+
+        <h2>Broader automated testing</h2>
+        <p>
+          The test suite now exercises dispatch for all 69 registered MCP
+          tools, checking argument forwarding and responses. Additional tests
+          cover browser operations and error paths, including Selenium Grid and
+          WebDriver BiDi. These tests use mocks; they are not a substitute for
+          testing against a real browser or Grid.
+        </p>
+        <p>CI runs the test suite on Linux and Windows with Python 3.11 through 3.15.</p>
+
+        <h2>A smoother contributor workflow</h2>
+        <p>
+          Contributors can use uv to install the project and its locked
+          development dependencies, pytest to run the tests, Ruff for linting
+          and formatting, and pdoc to generate Python API documentation. The
+          commands are in the
+          <a href="https://github.com/rpallavisharma/seleniummcpserver/blob/1.1.0/CONTRIBUTING.md">contributing guide</a>.
+        </p>
+        <p>
+          See the <a href="https://github.com/rpallavisharma/seleniummcpserver/releases/tag/1.1.0">1.1.0 release notes</a>
+          and the <a href="https://pypi.org/project/seleniummcpservercommunity/1.1.0/">PyPI package</a>
+          for more details. Thanks to everyone who contributed to the release!
+        </p>
+      </article>
+
+      <footer>
+        Selenium MCP Server · <a href="index.html">Documentation home</a> ·
+        <a href="https://github.com/rpallavisharma/seleniummcpserver">Source on GitHub</a>
+      </footer>
+    </main>
+  </body>
+</html>
