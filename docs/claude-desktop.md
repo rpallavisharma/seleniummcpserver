@@ -7,7 +7,7 @@ plain-language prompts.
 ## What you need
 
 - Claude Desktop installed and running on macOS
-- Python 3.10 or later
+- Python 3.11 or later
 - Chrome, Firefox, Edge, or Safari installed
 - An internet connection the first time Selenium Manager sets up a browser driver
 
@@ -34,7 +34,7 @@ Check that Python is new enough:
 python3 --version
 ```
 
-If the version is below 3.10, install a newer Python before continuing. Then,
+If the version is below 3.11, install a newer Python before continuing. Then,
 from the repository directory, run:
 
 ```sh
@@ -146,7 +146,7 @@ Replace `/full/path/to/seleniummcpserver` with your actual repository path.
 
 ### `Could not find a version` while installing
 
-Check `python3 --version`; the project requires Python 3.10 or later. If
+Check `python3 --version`; the project requires Python 3.11 or later. If
 Python is recent enough, check that your network, VPN, or proxy allows access
 to PyPI, then retry the install command.
 

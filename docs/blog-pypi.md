@@ -8,7 +8,7 @@ Firefox.
 
 ## 1. Install the package
 
-Install Python 3.10 or later and Firefox. Create a virtual environment and
+Install Python 3.11 or later and Firefox. Create a virtual environment and
 install the package:
 
 ```sh

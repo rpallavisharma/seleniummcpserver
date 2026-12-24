@@ -13,7 +13,7 @@ the PyPI package.
 
 ## Requirements
 
-- Python 3.10 or later
+- Python 3.11 or later
 - For local sessions, one supported browser installed: Google Chrome/Chromium,
   Mozilla Firefox, Microsoft Edge, or Safari on macOS
 - Safari automation enabled in Safari's Develop menu on macOS
