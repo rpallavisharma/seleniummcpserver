@@ -106,8 +106,8 @@ _KEYS = {
 class SeleniumBrowser:
     def __init__(self, browser_name: str | None = None) -> None:
         self._browser_name = (
-            browser_name or os.getenv("SELENIUM_BROWSER", "chrome")
-        ).strip().lower()
+            (browser_name or os.getenv("SELENIUM_BROWSER", "chrome")).strip().lower()
+        )
         if self._browser_name not in _BROWSERS:
             supported = ", ".join(sorted(_BROWSERS))
             raise ValueError(
@@ -175,17 +175,21 @@ class SeleniumBrowser:
 
     def accessibility_tree(self, interesting_only: bool = True) -> str:
         with self._lock:
-            return self._get_driver().accessibility_snapshot(
-                interesting_only=interesting_only
-            ).to_text()
+            return (
+                self._get_driver()
+                .accessibility_snapshot(interesting_only=interesting_only)
+                .to_text()
+            )
 
     def element_accessibility_tree(
         self, strategy: str, selector: str, interesting_only: bool = True
     ) -> str:
         with self._lock:
-            return self._find(strategy, selector).accessibility_snapshot(
-                interesting_only=interesting_only
-            ).to_text()
+            return (
+                self._find(strategy, selector)
+                .accessibility_snapshot(interesting_only=interesting_only)
+                .to_text()
+            )
 
     def current_url(self) -> str:
         with self._lock:
@@ -319,7 +323,9 @@ class SeleniumBrowser:
                 for element in driver.find_elements(relative)[:limit]
             ]
 
-    def element_attribute(self, strategy: str, selector: str, attribute: str) -> str | None:
+    def element_attribute(
+        self, strategy: str, selector: str, attribute: str
+    ) -> str | None:
         with self._lock:
             return self._find(strategy, selector).get_attribute(attribute)
 
@@ -327,7 +333,9 @@ class SeleniumBrowser:
         with self._lock:
             return self._find(strategy, selector).get_property(name)
 
-    def element_css_value(self, strategy: str, selector: str, property_name: str) -> str:
+    def element_css_value(
+        self, strategy: str, selector: str, property_name: str
+    ) -> str:
         with self._lock:
             return self._find(strategy, selector).value_of_css_property(property_name)
 
@@ -381,7 +389,9 @@ class SeleniumBrowser:
             raise ValueError(f"Unsupported key: {key}. Choose from: {', '.join(_KEYS)}")
         with self._lock:
             self._find(strategy, selector).send_keys(_KEYS[normalized_key])
-            return f"Pressed {normalized_key} in element found by {strategy}: {selector}"
+            return (
+                f"Pressed {normalized_key} in element found by {strategy}: {selector}"
+            )
 
     def select_option(
         self,
@@ -423,7 +433,9 @@ class SeleniumBrowser:
             else:
                 actions.context_click(element)
             actions.perform()
-            return f"Performed {action} click on element found by {strategy}: {selector}"
+            return (
+                f"Performed {action} click on element found by {strategy}: {selector}"
+            )
 
     def drag_and_drop(
         self,
@@ -448,7 +460,9 @@ class SeleniumBrowser:
 
     def scroll_page(self, x: int = 0, y: int = 0) -> str:
         with self._lock:
-            self._get_driver().execute_script("window.scrollBy(arguments[0], arguments[1]);", x, y)
+            self._get_driver().execute_script(
+                "window.scrollBy(arguments[0], arguments[1]);", x, y
+            )
             return f"Scrolled page by ({x}, {y})"
 
     def wait_for_element(
@@ -513,7 +527,9 @@ class SeleniumBrowser:
                 "handles": driver.window_handles,
             }
 
-    def open_window(self, window_type: Literal["tab", "window"], url: str | None = None) -> str:
+    def open_window(
+        self, window_type: Literal["tab", "window"], url: str | None = None
+    ) -> str:
         with self._lock:
             driver = self._get_driver()
             driver.switch_to.new_window(window_type)
@@ -553,7 +569,9 @@ class SeleniumBrowser:
         with self._lock:
             return self._get_driver().switch_to.alert.text
 
-    def handle_alert(self, action: Literal["accept", "dismiss"], text: str | None = None) -> str:
+    def handle_alert(
+        self, action: Literal["accept", "dismiss"], text: str | None = None
+    ) -> str:
         with self._lock:
             alert = self._get_driver().switch_to.alert
             if text is not None:
@@ -606,7 +624,9 @@ class SeleniumBrowser:
             self._get_driver().fullscreen_window()
             return "Set browser window to fullscreen"
 
-    def set_timeout(self, timeout_type: Literal["implicit", "page_load", "script"], seconds: float) -> str:
+    def set_timeout(
+        self, timeout_type: Literal["implicit", "page_load", "script"], seconds: float
+    ) -> str:
         if not 0 <= seconds <= 120:
             raise ValueError("seconds must be between 0 and 120")
         with self._lock:
@@ -680,11 +700,11 @@ class SeleniumBrowser:
             raise ValueError("SELENIUM_REMOTE_URL must be an HTTP or HTTPS URL.")
         base_path = parsed.path.rstrip("/")
         endpoint_path = f"{base_path}/{path.lstrip('/')}"
-        return urlunsplit(
-            (parsed.scheme, parsed.netloc, endpoint_path, "", "")
-        )
+        return urlunsplit((parsed.scheme, parsed.netloc, endpoint_path, "", ""))
 
-    def _grid_request(self, method: str, path: str, payload: dict | None = None) -> dict:
+    def _grid_request(
+        self, method: str, path: str, payload: dict | None = None
+    ) -> dict:
         data = json.dumps(payload).encode("utf-8") if payload is not None else None
         request = Request(
             self._grid_endpoint(path),
@@ -697,11 +717,11 @@ class SeleniumBrowser:
         return json.loads(raw_body.decode("utf-8")) if raw_body else {}
 
     def _grid_nodes(self) -> list[dict]:
-        response = self._grid_request(
-            "POST", "graphql", {"query": _GRID_GRAPHQL_QUERY}
-        )
+        response = self._grid_request("POST", "graphql", {"query": _GRID_GRAPHQL_QUERY})
         if response.get("errors"):
-            raise RuntimeError(f"Selenium Grid GraphQL query failed: {response['errors']}")
+            raise RuntimeError(
+                f"Selenium Grid GraphQL query failed: {response['errors']}"
+            )
         nodes = response.get("data", {}).get("grid", {}).get("nodes")
         if not isinstance(nodes, list):
             raise RuntimeError("Selenium Grid response did not contain a nodes list.")
@@ -859,13 +879,17 @@ def navigate_history(direction: Literal["back", "forward", "refresh"]) -> str:
 
 
 @mcp.tool()
-def find_elements(strategy: LocatorStrategy, selector: str, limit: int = 50) -> list[dict]:
+def find_elements(
+    strategy: LocatorStrategy, selector: str, limit: int = 50
+) -> list[dict]:
     """Find matching elements and return basic state, up to 200 results."""
     return browser.find_elements(strategy, selector, limit)
 
 
 @mcp.tool()
-def get_element_attribute(strategy: LocatorStrategy, selector: str, attribute: str) -> str | None:
+def get_element_attribute(
+    strategy: LocatorStrategy, selector: str, attribute: str
+) -> str | None:
     """Return an element attribute value."""
     return browser.element_attribute(strategy, selector, attribute)
 
@@ -877,7 +901,9 @@ def get_element_property(strategy: LocatorStrategy, selector: str, name: str):
 
 
 @mcp.tool()
-def get_element_css_value(strategy: LocatorStrategy, selector: str, property_name: str) -> str:
+def get_element_css_value(
+    strategy: LocatorStrategy, selector: str, property_name: str
+) -> str:
     """Return a computed CSS property value from the matched element."""
     return browser.element_css_value(strategy, selector, property_name)
 
@@ -919,7 +945,9 @@ def click_shadow_element(
     selector: str,
 ) -> str:
     """Click an element inside the shadow root of a matching host."""
-    return browser.click_shadow_element(host_strategy, host_selector, strategy, selector)
+    return browser.click_shadow_element(
+        host_strategy, host_selector, strategy, selector
+    )
 
 
 @mcp.tool()
@@ -1105,7 +1133,9 @@ def get_windows() -> dict:
 
 
 @mcp.tool()
-def open_window(window_type: Literal["tab", "window"] = "tab", url: str | None = None) -> str:
+def open_window(
+    window_type: Literal["tab", "window"] = "tab", url: str | None = None
+) -> str:
     """Open and switch to a new tab or window, optionally navigating to a URL."""
     return browser.open_window(window_type, url)
 
