@@ -24,10 +24,17 @@ jobs:
         uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
-      - name: Install package and dependencies
+      - name: Install uv and project dependencies
         run: |
-          python -m pip install --upgrade pip
-          python -m pip install .
+          python -m pip install uv==0.13.16
+          uv sync --locked --python python
+      - name: Lint and check formatting
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.11'
+        run: |
+          uv run --locked --no-sync ruff check .
+          uv run --locked --no-sync ruff format --check .
       - name: Run tests
-        run: |
-          python -m unittest discover -s tests -v
+        run: uv run --locked --no-sync pytest -v
+      - name: Generate API documentation
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.11'
+        run: uv run --locked --no-sync pdoc -o build/api selenium_mcp_server.server
