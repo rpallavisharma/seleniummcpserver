@@ -46,3 +46,7 @@ pdoc to generate Python API documentation. The commands are in the
 See the [1.1.0 release notes](https://github.com/rpallavisharma/seleniummcpserver/releases/tag/1.1.0)
 and the [PyPI package](https://pypi.org/project/seleniummcpservercommunity/1.1.0/)
 for more details. Thanks to everyone who contributed to the release!
+
+Special thanks to [Corey Goldberg](https://www.linkedin.com/in/cgoldberg/), a
+longtime member of the Selenium team, for the great pull requests that helped
+improve this project.
