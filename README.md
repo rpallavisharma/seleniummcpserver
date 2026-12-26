@@ -150,9 +150,26 @@ sensitive page text and form values.
 
 ## Test
 
+Install the development dependencies with `uv sync --locked` first. The complete
+suite includes a browser integration test and requires an installed
+browser plus Selenium Manager network access to obtain a compatible driver.
+It uses Chrome by default; set `SELENIUM_BROWSER` to `chrome`, `firefox`,
+`edge`, or `safari` to test another browser. Missing browsers or drivers fail
+the test rather than being skipped. The CI workflow runs the test against
+Chrome, Firefox, Edge, and Safari on compatible runners.
+
 ```sh
-python -m unittest discover -s tests
+uv run --locked pytest -v
 ```
+
+To run only the real-browser test for a specific browser:
+
+```sh
+SELENIUM_BROWSER=firefox uv run --locked pytest -v -m integration
+```
+
+On Windows, set `SELENIUM_BROWSER` with PowerShell syntax:
+`$env:SELENIUM_BROWSER = "edge"`.
 
 ## Publishing
 
